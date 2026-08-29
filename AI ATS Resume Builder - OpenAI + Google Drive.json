@@ -1,0 +1,396 @@
+{
+  "name": "AI ATS Resume Builder - OpenAI + Google Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI ATS Resume Builder",
+        "formDescription": "Fill one form. AI will tailor your ATS-friendly resume to the target job and save it to Google Drive.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Career Category",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "AI / ML"
+                  },
+                  {
+                    "option": "AI Agent"
+                  },
+                  {
+                    "option": "Data Analyst"
+                  },
+                  {
+                    "option": "Software Engineer / Developer"
+                  },
+                  {
+                    "option": "Full-Stack Developer"
+                  },
+                  {
+                    "option": "Front-End Developer"
+                  },
+                  {
+                    "option": "UX/UI Designer"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Role",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Company"
+            },
+            {
+              "fieldLabel": "Job Description",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Location"
+            },
+            {
+              "fieldLabel": "LinkedIn URL"
+            },
+            {
+              "fieldLabel": "GitHub URL"
+            },
+            {
+              "fieldLabel": "Portfolio URL"
+            },
+            {
+              "fieldLabel": "Professional Summary / Career Objective",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Technical Skills",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Soft Skills",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Leadership / Positions of Responsibility",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Achievements / Awards",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Education",
+              "fieldType": "textarea",
+              "placeholder": "Degree | Branch | College/University | Start Year | End Year | CGPA/Percentage"
+            },
+            {
+              "fieldLabel": "Projects",
+              "fieldType": "textarea",
+              "placeholder": "One project per line or use: Name | Problem | Technologies | Contribution | Result | GitHub | Demo"
+            },
+            {
+              "fieldLabel": "Experience / Internship",
+              "fieldType": "textarea",
+              "placeholder": "One record per line: Company | Role | Duration | Responsibilities | Technologies | Impact"
+            },
+            {
+              "fieldLabel": "Certifications",
+              "fieldType": "textarea",
+              "placeholder": "One per line: Certification | Organization | Year | URL"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "841fa424-26da-4ac9-8dcc-c48f09399420",
+      "name": "1. Single Resume Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a19e841d-576c-4904-af9f-c8e97af760d9"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $json;\nconst required = ['Career Category','Target Role','Job Description','Full Name','Email','Phone Number'];\nconst missing = required.filter(k => !String(j[k] ?? '').trim());\nif (missing.length) throw new Error('Missing required fields: ' + missing.join(', '));\nconst email = String(j['Email']).trim();\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Invalid email address.');\n\nreturn [{\n  json: {\n    ...j,\n    _email: email,\n    _resumeFileName: (String(j['Full Name']).trim() + '_' + String(j['Target Role']).trim() + '_ATS_Resume.pdf')\n      .replace(/[\\/:*?\"<>|]+/g,'_')\n      .replace(/\\s+/g,'_')\n  }\n}];"
+      },
+      "id": "bb6b6759-36fc-4433-9bbe-31508ac69100",
+      "name": "2. Validate & Prepare Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an expert ATS resume writer and technical recruiter. Create a truthful, professional, machine-readable resume tailored to a target job. Never invent experience, projects, certifications, achievements, metrics, companies, job titles, technologies or skills. A skill in the job description must not be claimed unless supported by the candidate's data. Use relevant keywords only when truthful. Do not keyword-stuff. Return ONLY complete HTML for the final resume, with inline CSS. Use a clean one-column layout, standard headings, standard fonts, concise bullets, no tables, graphics, photos, icons, sidebars or skill bars."
+            },
+            {
+              "content": "=Target career category: {{$json['Career Category']}}\nTarget role: {{$json['Target Role']}}\nTarget company: {{$json['Target Company']}}\n\nJOB DESCRIPTION:\n{{$json['Job Description']}}\n\nCANDIDATE:\nFull Name: {{$json['Full Name']}}\nEmail: {{$json['Email']}}\nPhone: {{$json['Phone Number']}}\nLocation: {{$json['Location']}}\nLinkedIn: {{$json['LinkedIn URL']}}\nGitHub: {{$json['GitHub URL']}}\nPortfolio: {{$json['Portfolio URL']}}\nProfessional Summary: {{$json['Professional Summary / Career Objective']}}\nTechnical Skills: {{$json['Technical Skills']}}\nSoft Skills: {{$json['Soft Skills']}}\nLeadership: {{$json['Leadership / Positions of Responsibility']}}\nAchievements: {{$json['Achievements / Awards']}}\nEducation: {{$json['Education']}}\nProjects: {{$json['Projects']}}\nExperience: {{$json['Experience / Internship']}}\nCertifications: {{$json['Certifications']}}\n\nFirst analyze the job internally for required/preferred skills, keywords, responsibilities and requirements. Then analyze the candidate and tailor the resume. Recommended sections: PROFESSIONAL SUMMARY, TECHNICAL SKILLS, EXPERIENCE, PROJECTS, EDUCATION, CERTIFICATIONS, LEADERSHIP, ACHIEVEMENTS. For freshers prioritize projects and education. Never fabricate information."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 4000
+        }
+      },
+      "id": "a9a0782b-1916-4db2-965b-97cb1d55dfea",
+      "name": "3. OpenAI Resume Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YhbTGbl6hgs7tBGb",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst original = $('2. Validate & Prepare Input').first().json;\nlet html = input?.output?.[0]?.content?.[0]?.text ?? input?.choices?.[0]?.message?.content ?? '';\nhtml = String(html).trim().replace(/^\\`\\`\\`html\\s*/i,'').replace(/^\\`\\`\\`\\s*/,'').replace(/\\s*\\`\\`\\`$/,'').trim();\nif (!html.toLowerCase().includes('<html') && !html.toLowerCase().includes('<body')) {\n  html = '<!doctype html><html><head><meta charset=\"utf-8\"><title>ATS Resume</title></head><body>' + html + '</body></html>';\n}\nreturn [{\n  json: {\n    ...original,\n    resume_html: html,\n    resume_filename: original._resumeFileName,\n    status: 'RESUME_GENERATED'\n  }\n}];"
+      },
+      "id": "3a762b97-690f-4cfa-8c40-352f2bf734b9",
+      "name": "4. Create Resume File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: $('4. Create Resume File').item.json.resume_html, landscape: false, use_print: false }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "f1e2d3c4-b5a6-4789-90ab-cdef12345678",
+      "name": "4b. Convert HTML to PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        0
+      ],
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "qITzGz85Dt1ZSD0c",
+          "name": "PDFShift API (KamaleshKumar)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('2. Validate & Prepare Input').first().json['_resumeFileName'] }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1GM2PD-yXNhWrFCR1rO9FoFq0DhI_CZ7P",
+          "mode": "list",
+          "cachedResultName": "n8n demo resume store place",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1GM2PD-yXNhWrFCR1rO9FoFq0DhI_CZ7P"
+        },
+        "options": {
+          "simplifyOutput": false
+        }
+      },
+      "id": "c726288a-c6b2-4830-b8dd-8697add9c174",
+      "name": "5. Upload Resume to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1248,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "nq8jqQlGzoowoumC",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "skamalesh2005@gmail.com",
+        "subject": "=ATS Resume Generated - {{$('2. Validate & Prepare Input').first().json['Target Role']}}",
+        "emailType": "text",
+        "message": "=Hello,\n\nYour ATS-friendly resume has been generated successfully.\n\nCandidate: {{$('2. Validate & Prepare Input').first().json['Full Name']}}\nTarget Role: {{$('2. Validate & Prepare Input').first().json['Target Role']}}\n\nThe resume has been uploaded to Google Drive.\n\nGoogle Drive file ID: {{$('5. Upload Resume to Google Drive').first().json.id}}\nGoogle Drive link: {{$('5. Upload Resume to Google Drive').first().json.webViewLink}}\n\nBest regards,\nAI ATS Resume Builder",
+        "options": {}
+      },
+      "id": "c7f9d1bc-9619-4c05-af5a-30a6e4fbed7f",
+      "name": "6. Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1472,
+        0
+      ],
+      "webhookId": "7545c8ab-ff9c-4465-a85b-7803d9a583f0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TOITJVAZUAwZh3vO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const drive = $('5. Upload Resume to Google Drive').first().json;\nconst input = $('2. Validate & Prepare Input').first().json;\nreturn [{\n  json: {\n    status: 'SUCCESS',\n    candidate: input['Full Name'],\n    target_role: input['Target Role'],\n    resume_filename: input._resumeFileName,\n    google_drive_file_id: drive.id ?? null,\n    google_drive_url: drive.webViewLink ?? drive.webContentLink ?? null,\n    confirmation_email: 'skamalesh2005@gmail.com'\n  }\n}];"
+      },
+      "id": "de9b4967-1960-4083-96ce-fd4524f42db4",
+      "name": "7. Final Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Single Resume Form": {
+      "main": [
+        [
+          {
+            "node": "2. Validate & Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Validate & Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "3. OpenAI Resume Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. OpenAI Resume Generator": {
+      "main": [
+        [
+          {
+            "node": "4. Create Resume File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Create Resume File": {
+      "main": [
+        [
+          {
+            "node": "4b. Convert HTML to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4b. Convert HTML to PDF": {
+      "main": [
+        [
+          {
+            "node": "5. Upload Resume to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Upload Resume to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "6. Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "7. Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4d2d483e-d97e-4302-b13f-60e50775aca6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e126aa34ff3ddfcf5cb3550e4c8c2777cb6f66b22f4c316d89624a7a78f4b3c4"
+  },
+  "nodeGroups": [],
+  "id": "cyJwPBrnFkmCE5nZ",
+  "tags": []
+}
